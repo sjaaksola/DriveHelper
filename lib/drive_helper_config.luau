@@ -1,3 +1,5 @@
+-- Copyright (c) 2026 djsanttu | DriveHelper Attribution License 1.0 | See LICENSE
+-- https://github.com/sjaaksola | https://github.com/sjaaksola/DriveHelper
 -- DriveHelper | Settings
 return {
     -- MAIN: true = on, false = off

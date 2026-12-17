@@ -1,5 +1,17 @@
 # DriveHelper changelog
 
+## v0.17.3 — License and required credit
+
+**Licensing update.** No driving or HUD behavior changes. AutoDrive is still experimental and can miss turns or stop unexpectedly.
+
+DriveHelper now includes the [DriveHelper Attribution License 1.0](https://github.com/sjaaksola/DriveHelper/blob/v0.17.3/LICENSE). Free use, forks and commercial redistribution are allowed subject to its terms.
+
+**Required credit for published or distributed mods using DriveHelper code:** [DriveHelper](https://github.com/sjaaksola/DriveHelper) by [djsanttu](https://github.com/sjaaksola)
+
+Include both links in your README or accompanying credits and on download or listing pages you control. Preserve the license text. Use full URLs if links are unavailable.
+
+Download **DriveHelper-v0.17.3.zip** for the installable files, README and license. Existing users can keep their configuration.
+
 ## v0.17.2 — In-game settings and HUD fixes
 
 **Test build for offline single-player. AutoDrive remains unreliable.** Expect missed turns, collisions and unexpected stops. Keep manual control available.

@@ -1,5 +1,7 @@
+-- Copyright (c) 2026 djsanttu | DriveHelper Attribution License 1.0 | See LICENSE
+-- https://github.com/sjaaksola | https://github.com/sjaaksola/DriveHelper
 -- DriveHelper | VISE 0.6.2 / GTA VI 1.0.2.1 | offline
-local VERSION="0.17.2"
+local VERSION="0.17.3"
 local loaded,config=pcall(function() return require("drive_helper_config") end)
 if not loaded or type(config)~="table" then config={} end
 local main=if type(config.main)=="table" then table.clone(config.main) else {}
