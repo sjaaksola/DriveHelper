@@ -1,0 +1,8 @@
+/*
+!/.gitignore
+!/README.md
+!/TESTING.md
+!/drive_helper.luau
+!/lib/
+/lib/*
+!/lib/drive_helper_config.luau
