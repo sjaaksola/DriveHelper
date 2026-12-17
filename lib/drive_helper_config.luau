@@ -26,6 +26,8 @@ return {
         },
     },
 
+    menuKey = "F7",  -- Open/close settings. Use another function key or false to disable.
+
     -- Keyboard: one unique letter per action. W A S D F are reserved.
     keys = { skip = "J", autodrive = "U", drivetype = "I", camera = "V" },
 

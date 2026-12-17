@@ -10,16 +10,16 @@
 
 DriveHelper is an experimental Luau mod for GTA VI single-player. It adds waypoint travel, configurable driving profiles and a vehicle HUD with speed, estimated range and fuel consumption.
 
-[Download v0.16.1](https://github.com/sjaaksola/DriveHelper/releases/tag/v0.16.1) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/sjaaksola/DriveHelper/issues/new)
+[Download v0.17.2](https://github.com/sjaaksola/DriveHelper/releases/tag/v0.17.2) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/sjaaksola/DriveHelper/issues/new)
 
 ## Install
 
-Development setup: Windows PC, GTA VI 1.0.2.1, VODKA 0.7.6 and [VISE 0.6.2](https://github.com/letilav0/VISE). Other combinations are unverified. You need VISE Core, the VISE Luau runtime (`vise-luau.asi`) and the VISE UI kit, including `scripts/lib/ui_kit_draw.luau` and its dependencies. The release includes only DriveHelper. VISE Menu is optional.
+Development setup: Windows PC, GTA VI 1.0.2.1, VODKA 0.7.6 and [VISE 0.6.2](https://github.com/letilav0/VISE). Other combinations are unverified. You need VISE Core, the VISE Luau runtime (`vise-luau.asi`) and the VISE UI kit, including `scripts/lib/ui_kit.luau`, `scripts/lib/ui_kit_draw.luau` and its dependencies. The release includes only DriveHelper. VISE Menu is optional.
 
 1. Close the game. Back up your save and any existing DriveHelper config.
-2. Download `DriveHelper-v0.16.1.zip` from the release assets. Extract it into the active VODKA directory that contains `vise.ini`. Merge the `scripts` folder with the existing one. Keep your other scripts and libraries.
+2. Download `DriveHelper-v0.17.2.zip` from the release assets. Extract it into the active VODKA directory that contains `vise.ini`. Merge the `scripts` folder with the existing one. Keep your other scripts and libraries.
 3. If upgrading from SkipDrive, move `scripts/skip_drive.luau` and `scripts/lib/skip_drive_config.luau` outside the scripts folder. Running both versions can cause duplicate controls.
-4. Launch single-player. Look for `DriveHelper 0.16.1 loaded` in `vise.log`. Get into a car, set a waypoint several blocks away and check the lower-right prompts.
+4. Launch single-player. Look for `DriveHelper 0.17.2 loaded` in `vise.log`. Get into a car, set a waypoint several blocks away and check the lower-right prompts.
 
 Expected layout under the active VODKA directory:
 
@@ -61,6 +61,17 @@ Vehicle coverage includes simulated tests. Some models remain untested in game.
 ## Configuration
 
 Edit `scripts/lib/drive_helper_config.luau` with a plain text editor. Use lowercase `true` and `false`, quoted strings and decimal points. Keep the commas and braces. Save while parked. VISE can reload the script on save when Luau watching is enabled. Reloading interrupts active tasks and resets the consumption estimate. If the change does not appear, reload the script or restart the game. Check `vise.log` for errors and the active keys.
+
+### In-game settings
+
+The lower-right footer shows navigation shortcuts. The HUD hides during detected character and radio selection inputs.
+
+Park first. Press **F7** during gameplay to open the VISE UI Kit settings page. Opening it cancels DriveHelper AutoDrive. The menu cannot open during a teleport or its final approach. The game may keep running.
+
+- **Q / E** change tabs. Use the arrow keys to select rows and change values. Enter confirms actions. Backspace or F7 closes the menu and applies the changes.
+- **Driving** controls features and the starting profile. **HUD** adjusts the gauges and their positions. **Keys** remaps the four keyboard shortcuts. Each driving profile has its own tab.
+- VISE stores overrides separately from the Luau file. Editing a corresponding default in the file takes precedence when its value changes. Choose **Driving → Restore file settings** to discard all menu overrides.
+- Edit `menuKey = "F7"` in the config to change the shortcut, or set it to `false` to disable the window. Edit profile names, controller bindings and the master switch in the file. The menu requires the complete VISE UI Kit.
 
 ### Main switches
 

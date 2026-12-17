@@ -1,7 +1,8 @@
 -- DriveHelper | VISE 0.6.2 / GTA VI 1.0.2.1 | offline
+local VERSION="0.17.2"
 local loaded,config=pcall(function() return require("drive_helper_config") end)
 if not loaded or type(config)~="table" then config={} end
-local main=if type(config.main)=="table" then config.main else {}
+local main=if type(config.main)=="table" then table.clone(config.main) else {}
 local keysConfig=if type(config.keys)=="table" then config.keys else config
 local function bindings()
     local used={W=true,A=true,S=true,D=true,F=true}
@@ -1094,7 +1095,7 @@ local function tick(dt)
     roadHint=k=="road"
     if not k or (not roadHint and main.teleport==false) then return end
     local wx,wy,wz=waypoint()
-    if not wx then hint="SET A WAYPOINT"; held,armed=0,false; return end
+    if not wx then held,armed=0,false; return end
     local x,y=coords(v)
     if length(wx-x,wy-y)<MIN_TRIP then
         if main.autodrive~=false and roadHint and length(wx-x,wy-y)>=45 then hint="AUTO" end
@@ -1196,7 +1197,7 @@ local function measure(v,dt,speed)
     end
 end
 -- Anchor in screen percentages. Per-line offsets use the UI kit's 1080-unit canvas.
-local layout=if type(main.meterPosition)=="table" then main.meterPosition else {}
+local layout=if type(main.meterPosition)=="table" then table.clone(main.meterPosition) else {}
 local function centered(label,y,size,color,line)
     local offset=if type(layout[line])=="table" then layout[line] else {}
     local width=Draw.width()
@@ -1221,8 +1222,33 @@ local function speedHud(dt)
     if meter.rate then centered(meter.rate,if not feature("range") then 1009 else 1038,17,white,"consumption") end
 end
 local lastSource
+-- Hide only the overlay. Keep the vehicle task and manual takeover running.
+local wheelTime=0
+local wheelActions={
+    0xF72F6DE8,0x970EED9E, -- show / switch character
+    0xCD5E4FF4,0x22E0F7E7,0x9785CE13, -- radio power / next / previous
+    0x46493F28,0xB8CF12DE,0xAC4BD4F1, -- audio selection and radial menu
+}
+local function wheelActive(dt)
+    wheelTime=math.max(0,wheelTime-dt)
+    local down=input.is_key_down
+    if down(0x25) or down(0x27) or down(0x09)
+        or call("STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS","->b") then
+        wheelTime=0.55
+    else
+        for _,action in ipairs(wheelActions) do
+            if call("PAD::IS_CONTROL_PRESSED","i32,u32->b",0,action) then
+                wheelTime=0.55
+                break
+            end
+        end
+    end
+    return wheelTime>0
+end
 local function prompts(dt)
+    local suppressed=not hidden and not trip and wheelActive(dt)
     Draw.begin_frame(dt)
+    if suppressed then Draw.end_frame(); return end
     if not hidden and not trip and alpha<=0.1 then
         local ok,err=pcall(speedHud,dt)
         if not ok and lastSource~="meterError" then vise.log("DriveHelper meter "..tostring(err)); lastSource="meterError" end
@@ -1264,8 +1290,274 @@ local function prompts(dt)
     Draw.end_frame()
 end
 
+-- VISE UI Kit, optional. A saved override only applies while its file value matches.
+local function createSettings(UI)
+    local key=if type(config.menuKey)=="string" then config.menuKey else "F7"
+    local storeKey="driveHelperSettings1"
+    local saved=vise.storage.get(storeKey)
+    if type(saved)~="table" then saved={} end
+    local tabs,fields={},{}
+    local function tab(name)
+        local rows={}
+        table.insert(tabs,{name=name,rows=rows})
+        return rows
+    end
+    local function field(rows,id,label,base,apply,lo,hi,step,help,choices)
+        local old=saved[id]
+        local value=base
+        if type(old)=="table" and old.base==base and type(old.value)==type(base) then
+            value=old.value
+            if type(base)=="number" then value=number(value,base,lo,hi) end
+        end
+        local entry={base=base,value=value,apply=apply}
+        fields[id]=entry
+        apply(value)
+        local function set(v) entry.value=v end
+        if choices then
+            table.insert(rows,UI.choice(label,choices,value,function(_,i) set(i) end,{desc=help}))
+        elseif type(base)=="boolean" then
+            table.insert(rows,UI.toggle(label,value,set,{desc=help}))
+        else
+            table.insert(rows,UI.slider(label,{min=lo,max=hi,step=step or 1,value=value,desc=help},set))
+        end
+        rows[#rows].id=id
+    end
+    local general=tab("Driving")
+    local hud=tab("HUD")
+    local keys=tab("Keys")
+    local function switch(rows,id,label)
+        local base=if id=="controller" then main.controller==true else feature(id)
+        field(rows,id,label,base,function(v) main[id]=v end)
+    end
+    switch(general,"autodrive","AutoDrive")
+    switch(general,"teleport","Skip Drive")
+    switch(general,"arrivalDrive","Drive after teleport")
+    switch(general,"driveTypes","Profile switching")
+    switch(general,"camera","Camera switching")
+    switch(general,"controller","Controller support")
+    local names={}
+    for i,m in ipairs(modes) do names[i]=m.name end
+    local profileKey="default."..table.concat(names,".")
+    field(general,profileKey,"Starting profile",modeIndex,function(v) modeIndex=v end,1,#modes,1,
+        "Use I during AutoDrive to change the current profile.",names)
+    switch(hud,"prompts","Button prompts")
+    switch(hud,"speedometer","Speedometer")
+    switch(hud,"range","Estimated range")
+    switch(hud,"showFuelPercent","Fuel percentage with range")
+    switch(hud,"consumption","Consumption")
+    field(hud,"lowFuel","Low fuel (%)",lowFuel*100,function(v) lowFuel=v/100 end,0,100)
+    for _,axis in ipairs({"x","y"}) do
+        field(hud,"anchor."..axis,if axis=="x" then "Horizontal (%)" else "Vertical (%)",
+            number(layout[axis],if axis=="x" then 50 else 76,0,100),
+            function(v) layout[axis]=v end,0,100,1,"Smaller values move the HUD left or up.")
+    end
+    for _,line in ipairs({"speed","range","consumption"}) do
+        layout[line]=if type(layout[line])=="table" then table.clone(layout[line]) else {}
+        for _,axis in ipairs({"x","y"}) do
+            local limit=if axis=="x" then 5000 else 1080
+            field(hud,line.."."..axis,line.." offset "..string.upper(axis),number(layout[line][axis],0,-limit,limit),
+                function(v) layout[line][axis]=v end,-limit,limit,2,"Offset in UI units. Screen height is 1080.")
+        end
+    end
+    local alphabet={}
+    for letter in string.gmatch("BCEGHIJKLMNOPQRTUVXYZ",".") do table.insert(alphabet,letter) end
+    local original={KEY,AUTO_KEY,STYLE_KEY,VIEW_KEY}
+    local map={}
+    for i,label in ipairs({"Skip Drive","AutoDrive","Driving profile","Camera"}) do
+        field(keys,"key"..i,label,table.find(alphabet,original[i]) or 1,function(v) map[i]=alphabet[v] end,
+            1,#alphabet,1,"Choose four different keys. Duplicate keys restore file bindings.",alphabet)
+    end
+    local function remap()
+        local seen={}
+        for _,k in ipairs(map) do
+            if seen[k] then
+                map=table.clone(original)
+                for i,k0 in ipairs(original) do fields["key"..i].value=table.find(alphabet,k0) end
+                vise.log("DriveHelper duplicate keys - restored file bindings")
+                break
+            end
+            seen[k]=true
+        end
+        KEY,AUTO_KEY,STYLE_KEY,VIEW_KEY=table.unpack(map)
+        buttons={[KEY]=pad.skip or "DPAD_DOWN",[AUTO_KEY]=pad.autodrive or "DPAD_UP",
+            [STYLE_KEY]=pad.drivetype or "DPAD_RIGHT",[VIEW_KEY]=pad.camera or "DPAD_LEFT"}
+    end
+    remap()
+    for i,m in ipairs(modes) do
+        local rows=tab(m.name)
+        local prefix=tostring(i).."."..m.name.."."
+        field(rows,prefix.."speed","Max speed (km/h)",if m.top then 0 else m.speed*3.6,
+            function(v) m.top=v==0; if v>0 then m.speed=v/3.6 end end,0,600,1,"Zero requests the vehicle's top speed.")
+        field(rows,prefix.."turn","Turn speed (km/h)",m.turn*3.6,function(v) m.turn=v/3.6 end,1,600)
+        field(rows,prefix.."rejoin","Rejoin speed (km/h)",m.rejoin*3.6,function(v) m.rejoin=v/3.6 end,1,600)
+        field(rows,prefix.."distance","Spacing (m)",m.distance,function(v) m.distance=v end,0,40,1,"0 to 3 disables the extra check.")
+        field(rows,prefix.."signals","Indicators",m.signals,function(v) m.signals=v end)
+        for _,item in ipairs({{"laneChanges","Lane changes"},{"stopAtLights","Stop at lights"},
+            {"stopForCars","Stop for vehicles"},{"stopForPeds","Stop for pedestrians"},
+            {"shoulder","Allow shoulder"},{"oncoming","Allow opposing lane"},{"shortcuts","Allow shortcuts"}}) do
+            local bit=bits[item[1]]
+            field(rows,prefix..item[1],item[2],bit32.band(m.flags,bit)~=0,function(v)
+                m.flags=if v then bit32.bor(m.flags,bit) else bit32.band(m.flags,bit32.bnot(bit))
+            end)
+        end
+    end
+    local function commit(reset)
+        local changes={}
+        for id,f in pairs(fields) do
+            if reset then f.value=f.base end
+            if reset or id~=profileKey or f.value~=f.previous then f.apply(f.value) end
+            f.previous=f.value
+        end
+        remap()
+        for id,f in pairs(fields) do
+            if f.value~=f.base then changes[id]={base=f.base,value=f.value} end
+        end
+        local ok=vise.storage.set(storeKey,changes)
+        vise.log(if ok then "DriveHelper settings saved" else "DriveHelper settings active for this session only")
+        hint=nil; poll=0; held=0; armed=false; partner=nil
+        if meter and not feature("consumption") then meter.rate=nil end
+    end
+    fields[profileKey].previous=fields[profileKey].value
+    local reset=false
+    table.insert(general,UI.action("Restore file settings",function()
+        UI.confirm("DriveHelper","Discard all menu changes and restore the config file?",function(yes)
+            if yes then reset=true; UI.close_all() end
+        end)
+    end,{desc="Clears only DriveHelper menu overrides."}))
+    local page=UI.page({title="DriveHelper",tabs=tabs,on_close=function() commit(reset) end})
+    -- Keep the UI Kit's input and state, but stay within its 360-sprite budget.
+    local peak=0
+    function page:draw(top)
+        local gamepad=main.controller==true and input.pad_connected and input.pad_connected()
+        local G=UI.look.page
+        local left=G.title_x
+        local right=Draw.width()-left
+        local pink={252,140,183,1}
+        local muted={205,206,222,1}
+        local function text(label,x,y,cap,align,color,limit)
+            Draw.text(label,x,y,{face="condensed",size=Draw.cap_size(cap,"condensed"),
+                color=color or white,capline=true,align=align or "left",tracking=0.3,max_width=limit})
+        end
+        local function width(label,cap)
+            return Draw.measure(label,Draw.cap_size(cap,"condensed"),"condensed",0.3)
+        end
+        local function badge(label,x,y,w)
+            Draw.rect(x,y,w,26,white)
+            Draw.text(label,x+w/2,y+6,{face="heavy",size=Draw.cap_size(14,"heavy"),
+                capline=true,align="center",color=ink})
+        end
+        UI.parts.backdrop(true)
+        local title=string.upper(self.title)
+        text(title,left,32,28)
+        text("by djsanttu",left+width(title,28)+16,43,16,"left",muted)
+        local bottom=math.min(G.hints_cap_top,1016)
+        text("v"..VERSION,left,bottom,16,"left",muted)
+        if top then
+            local items=if gamepad then {{"LB / RB","TABS"},{"D-PAD","MOVE"},{"A","SELECT"},{"B","SAVE & CLOSE"}}
+                else {{"Q / E","TABS"},{"UP / DOWN","MOVE"},{"LEFT / RIGHT","ADJUST"},{"ENTER","SELECT"},{"BACKSPACE","SAVE & CLOSE"}}
+            local x,y=right,bottom
+            for i=#items,1,-1 do
+                local button,label=items[i][1],items[i][2]
+                local w=Draw.measure(button,Draw.cap_size(14,"heavy"),"heavy",0)+18
+                local span=width(label,16)+10+w
+                if x-span<left+105 then x=right; y-=36 end
+                text(label,x,y,16,"right")
+                badge(button,x-span,y-5,w)
+                x-=span+24
+            end
+        end
+        local edge=math.min(right,left+1120)
+        badge(if gamepad then "LB" else "Q",left,87,38)
+        badge(if gamepad then "RB" else "E",edge-38,87,38)
+        local n=math.min(#self.tabs,7)
+        local first=math.clamp(self.tab-math.floor(n/2),1,#self.tabs-n+1)
+        local pitch=(edge-left-100)/n
+        for i=first,first+n-1 do
+            local x=left+50+(i-first)*pitch
+            local selected=i==self.tab
+            Draw.rect(x,80,pitch-4,40,if selected then white else {51,51,70,0.94})
+            text(string.upper(self.tabs[i].name),x+(pitch-4)/2,91,18,"center",
+                if selected then ink else white,pitch-14)
+        end
+        local list=self.tabs[self.tab].list
+        local rows=list.rows
+        local at=list.selected or 1
+        local count=math.min(7,#rows)
+        list.first=math.clamp(list.first or 1,math.max(1,at-count+1),math.min(at,#rows-count+1))
+        local w=math.min(edge-left-28,950)
+        local y=163
+        for i=list.first,list.first+count-1 do
+            local row=rows[i]
+            local selected=i==at
+            local value=""
+            if row.kind=="toggle" then value=if row.value then "ON" else "OFF"
+            elseif row.kind=="choice" then value=tostring(row.options[row.index] or "")
+            elseif row.kind=="slider" then value=string.format("%.1f",row.value):gsub("%.0$","") end
+            if selected then UI.parts.highlight(left,y,w,64)
+            else Draw.rect(left,y+63,w,1,{175,176,197,0.55}) end
+            local color=if selected then ink else white
+            text(row.label,left+18,y+21,21,"left",color,w*0.68)
+            text(value,left+w-20,y+21,21,"right",if selected then ink elseif row.kind=="toggle" and row.value then pink else white,w*0.27)
+            if row.kind=="slider" then
+                local fraction=math.clamp((row.value-row.min)/(row.max-row.min),0,1)
+                Draw.rect(left+w*0.56,y+30,w*0.27,4,{98,96,110,1})
+                Draw.rect(left+w*0.56,y+30,w*0.27*fraction,4,pink)
+            end
+            y+=66
+        end
+        if #rows>count then UI.parts.scrollbar(left+w+12,163,count*66,list.first,count,#rows) end
+        text(at.." / "..#rows,left+w,y+15,16,"right",muted)
+        local desc=rows[at].desc
+        if desc and Draw.count()<295 then text(desc,left,y+15,16,"left",muted,w-125) end
+        if Draw.count()>peak then
+            peak=Draw.count()
+            vise.log("DriveHelper menu peak "..peak.." sprites")
+        end
+    end
+    local tail=0
+    return function(dt,shutdown)
+        if shutdown then UI.close_all(); return end
+        local showing=UI.busy()
+        if input.just_pressed(key) then
+            if showing then UI.close_all()
+            elseif not trip and not arrival and alpha<=0 and bit32.band(call("MISC::_GET_PAUSE_STATE_FLAGS","->i32"),3)==0 then
+                if pilot then stopPilot("MANUAL CONTROL") end
+                reset=false
+                for _,section in ipairs(page.tabs) do
+                    for _,row in ipairs(section.list.rows) do
+                        if row.id and fields[row.id] then section.list:set_value(row.id,fields[row.id].value) end
+                    end
+                end
+                page:open()
+                vise.log("DriveHelper settings opened")
+            end
+        end
+        if showing or UI.busy() then tail=0.25 end
+        if tail>0 then
+            tail-=dt
+            UI.tick(dt)
+            return true
+        end
+        return false
+    end
+end
+local settings
+if vise.storage and config.menuKey~=false then
+    local ok,result=pcall(function() return createSettings(require("ui_kit")) end)
+    if ok then settings=result; vise.log("DriveHelper settings ready "..tostring(config.menuKey or "F7"))
+    else vise.log("DriveHelper settings unavailable "..tostring(result)) end
+end
+
 vise.on_tick(function(dt)
     if main.enabled==false then return end
+    if settings then
+        local success,handled=pcall(settings,dt,false)
+        if not success then
+            vise.log("DriveHelper menu error "..tostring(handled))
+            pcall(settings,0,true)
+            settings=nil
+        elseif handled then return end
+    end
     local ok,err=pcall(tick,dt)
     if not ok then
         if arrival then releaseArrival("APPROACH ERROR",true) end
@@ -1279,6 +1571,7 @@ vise.on_tick(function(dt)
     end
 end)
 vise.on_unload(function()
+    if settings then pcall(settings,0,true) end
     if arrival then releaseArrival("MANUAL CONTROL",false) end
     if pilot then stopPilot("AUTODRIVE STOPPED") end
     if trip then finish("SCRIPT STOPPED") end
@@ -1301,4 +1594,4 @@ ui.on_hud(function()
         return
     end
 end)
-vise.log("DriveHelper 0.16.1 loaded | "..table.concat({KEY,AUTO_KEY,STYLE_KEY,VIEW_KEY}," "))
+vise.log("DriveHelper "..VERSION.." loaded | "..table.concat({KEY,AUTO_KEY,STYLE_KEY,VIEW_KEY}," "))

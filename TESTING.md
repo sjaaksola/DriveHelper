@@ -10,6 +10,9 @@ Use offline free roam and a separate save. Keep manual control available.
 6. Hold Skip Drive. Check passengers, scenery loading and takeover during the final approach.
 7. If available, test the controller with main.controller enabled. Record duplicate actions or conflicts.
 
+8. Park and open F7. Check the author credit, version, keyboard hints and every tab. Scroll to the last row, save a HUD change, reopen the menu and restore file settings.
+9. Open character selection and the radio. Check that the driving HUD hides and returns after closing them.
+
 ## Report
 
 - Build, VISE version and input device

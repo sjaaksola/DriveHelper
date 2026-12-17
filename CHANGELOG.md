@@ -1,5 +1,28 @@
 # DriveHelper changelog
 
+## v0.17.2 — In-game settings and HUD fixes
+
+**Test build for offline single-player. AutoDrive remains unreliable.** Expect missed turns, collisions and unexpected stops. Keep manual control available.
+
+### New since v0.16.1
+
+- Press **F7** while parked to open DriveHelper settings. Opening the menu cancels AutoDrive. Use **Q / E** to switch tabs, arrows to navigate and adjust, Enter to select, and Backspace or F7 to apply and close.
+- Adjust driving features, HUD position, keyboard shortcuts and individual driving profiles in game. VISE saves overrides separately. Use **Driving → Restore file settings** to clear them.
+- Change the shortcut with the top-level `menuKey` setting. It defaults to `"F7"` and accepts `false` to disable the menu.
+
+### HUD and menu fixes
+
+- Removed the idle waypoint reminder. Driving prompts and meters now hide during detected character and radio selection inputs. Timing may vary with custom bindings.
+- Reworked the settings screen to fit the VISE sprite limit. The keyboard layout shows Q and E, navigation hints, the version and the full **by djsanttu** credit. Long lists scroll seven rows at a time.
+
+### Install or upgrade
+
+Download **DriveHelper-v0.17.2.zip**. The settings page requires the complete VISE UI Kit. For a fresh install, merge the ZIP's `scripts` folder into your active VODKA folder.
+
+Upgrading from v0.16.1? Back up your settings and replace only `scripts/drive_helper.luau` to keep your current config. F7 works without editing the old file. See [installation and settings](https://github.com/sjaaksola/DriveHelper/blob/v0.17.2/README.md).
+
+Physical controller input remains unverified.
+
 ## v0.16.1 — Passenger controls and live settings
 
 **Test build. AutoDrive remains unreliable.** Expect missed turns, collisions and unexpected stops. Test offline in free roam and stay ready to take over.
