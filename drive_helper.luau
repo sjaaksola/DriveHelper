@@ -1070,7 +1070,7 @@ local function tick(dt)
         if not hidden and alpha<=0 then approach(dt) end
         return
     end
-    if not hidden and not pilot and main.partnerTest~=false and main.autodrive~=false and main.driveTypes~=false then
+    if not hidden and not pilot and main.partnerTest==true and main.autodrive~=false and main.driveTypes~=false then
         if passengerTick(dt) then return end
         if partner then partner=nil; hint=nil; poll=0 end
     end

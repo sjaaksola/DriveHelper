@@ -8,7 +8,7 @@ return {
         arrivalDrive = true,  -- drive the last stretch after teleport
         driveTypes = true,    -- false keeps the default profile
         camera = true,
-        partnerTest = true,
+        partnerTest = false,
         controller = false,
         prompts = true,
         speedometer = true,

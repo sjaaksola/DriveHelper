@@ -2,6 +2,10 @@
 > **TEST BUILD — AUTODRIVE IS HIGHLY UNRELIABLE.**
 > AutoDrive is far from working as intended. It can miss exits, turn the wrong way, stop on a clear road, hit traffic or fail to return to the GPS route. Stay ready to take over. Use a separate save in offline free roam. Avoid missions and online play.
 
+> [!TIP]
+> **Try settings live without restarting the game.**
+> With VISE Luau file watching enabled, edit any setting in `scripts/lib/drive_helper_config.luau` and save with **Ctrl+S**. Changes should appear in game within a few seconds. Try moving the HUD with `main.meterPosition.y` or changing a shortcut in `keys`. Park first, since reloading interrupts AutoDrive and resets fuel estimates.
+
 # DriveHelper
 
 DriveHelper is an experimental Luau mod for GTA VI single-player. It adds waypoint travel, configurable driving profiles and a vehicle HUD with speed, estimated range and fuel consumption.
@@ -68,7 +72,7 @@ Edit `scripts/lib/drive_helper_config.luau` with a plain text editor. Use lowerc
 | `arrivalDrive` | Automatic final approach after a suitable Skip Drive |
 | `driveTypes` | Profile switching. When disabled, the default profile stays selected |
 | `camera` | Camera switching during AutoDrive |
-| `partnerTest` | Experimental front-passenger profile requests while a partner drives. Requires AutoDrive and drive types. The game may ignore the requests |
+| `partnerTest` | Leave this off. The experimental passenger controls do not reliably change the partner’s driving style. If you installed the v0.16.0 ZIP, set `partnerTest = false` to hide them. Your own AutoDrive profiles still work |
 | `controller` | Optional gamepad support. Off by default |
 | `prompts` | Lower-right controls and status messages |
 | `speedometer` | Speed in km/h |
