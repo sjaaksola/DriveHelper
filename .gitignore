@@ -6,3 +6,4 @@
 !/lib/
 /lib/*
 !/lib/drive_helper_config.luau
+!/CHANGELOG.md

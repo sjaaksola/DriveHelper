@@ -1301,4 +1301,4 @@ ui.on_hud(function()
         return
     end
 end)
-vise.log("DriveHelper 0.16.0 loaded | "..table.concat({KEY,AUTO_KEY,STYLE_KEY,VIEW_KEY}," "))
+vise.log("DriveHelper 0.16.1 loaded | "..table.concat({KEY,AUTO_KEY,STYLE_KEY,VIEW_KEY}," "))
